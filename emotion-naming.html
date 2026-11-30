@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>오늘 느낌에 이름 붙이기</title>
+<style>
+  :root{
+    --ivory:#FBF7F0;
+    --ivory-soft:#F3ECE1;
+    --lavender:#C9BBE8;
+    --lavender-deep:#9C85C9;
+    --lavender-pale:#EFE9F8;
+    --ink:#4A4350;
+    --ink-soft:#8B8491;
+    --white:#FFFFFF;
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background:var(--ivory);
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    color:var(--ink);
+  }
+  body{
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    min-height:100vh;
+    padding:28px 16px 40px;
+  }
+  .widget{
+    width:100%;
+    max-width:420px;
+    background:var(--white);
+    border-radius:28px;
+    box-shadow:0 18px 40px -20px rgba(154,133,201,0.35), 0 2px 10px rgba(0,0,0,0.04);
+    padding:28px 24px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .dots{
+    display:flex;
+    gap:7px;
+    justify-content:center;
+    margin-bottom:22px;
+  }
+  .dot{
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--lavender-pale);
+    transition:all .25s ease;
+  }
+  .dot.active{
+    background:var(--lavender-deep);
+    width:20px;
+    border-radius:4px;
+  }
+  .dot.done{
+    background:var(--lavender);
+  }
+  .step{ display:none; animation:fadeIn .35s ease; }
+  .step.active{ display:block; }
+  @keyframes fadeIn{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .badge{
+    display:inline-block;
+    background:var(--lavender-pale);
+    color:var(--lavender-deep);
+    font-size:12px;
+    font-weight:600;
+    padding:4px 12px;
+    border-radius:999px;
+    margin-bottom:12px;
+    letter-spacing:.02em;
+  }
+  h2{
+    font-size:18px;
+    line-height:1.5;
+    margin:0 0 16px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  p.lead{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    margin:0 0 18px;
+  }
+  textarea, input[type="text"]{
+    width:100%;
+    border:1.5px solid var(--ivory-soft);
+    background:var(--ivory);
+    border-radius:16px;
+    padding:14px 16px;
+    font-size:15px;
+    font-family:inherit;
+    color:var(--ink);
+    resize:none;
+    outline:none;
+    transition:border-color .2s ease;
+  }
+  textarea:focus, input[type="text"]:focus{
+    border-color:var(--lavender);
+    background:var(--white);
+  }
+  textarea{ min-height:110px; line-height:1.6; }
+  textarea::placeholder, input::placeholder{ color:#C8C2CE; }
+  .guide-q{ margin-bottom:14px; }
+  .guide-q label{
+    display:block;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  .quote-box{
+    background:var(--lavender-pale);
+    border-radius:16px;
+    padding:16px 18px;
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink);
+    margin-bottom:18px;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .quote-mark{
+    color:var(--lavender-deep);
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:6px;
+    display:block;
+  }
+  .reframe{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0 0 18px;
+    line-height:1.6;
+  }
+  .naming-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:15px;
+    margin-bottom:6px;
+    color:var(--ink);
+    flex-wrap:wrap;
+  }
+  .result-quote{
+    background:var(--ivory-soft);
+    border-radius:16px;
+    padding:14px 16px;
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.6;
+    margin-bottom:22px;
+    white-space:pre-wrap;
+    word-break:break-word;
+    font-style:italic;
+  }
+  .result-emotion-label{
+    text-align:center;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+    font-weight:600;
+  }
+  .result-emotion{
+    text-align:center;
+    font-size:26px;
+    font-weight:800;
+    color:var(--lavender-deep);
+    background:var(--lavender-pale);
+    border-radius:20px;
+    padding:22px 16px;
+    margin-bottom:16px;
+    line-height:1.45;
+    word-break:keep-all;
+  }
+  .no-save-notice{
+    text-align:center;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:22px;
+  }
+  .no-save-notice::before{ content:"🔒 "; }
+  .btn-row{
+    display:flex;
+    gap:10px;
+    margin-top:4px;
+  }
+  button{
+    font-family:inherit;
+    border:none;
+    cursor:pointer;
+    border-radius:16px;
+    font-size:15px;
+    font-weight:700;
+    padding:14px 18px;
+    transition:opacity .2s ease, transform .1s ease;
+  }
+  button:active{ transform:scale(0.98); }
+  .btn-primary{
+    flex:1;
+    background:var(--lavender-deep);
+    color:var(--white);
+  }
+  .btn-primary:disabled{
+    background:#DCD4EC;
+    cursor:not-allowed;
+  }
+  .btn-secondary{
+    background:var(--ivory-soft);
+    color:var(--ink-soft);
+  }
+  .btn-restart{
+    width:100%;
+    background:var(--ivory-soft);
+    color:var(--lavender-deep);
+  }
+  .char-count{
+    text-align:right;
+    font-size:11px;
+    color:#C8C2CE;
+    margin-top:6px;
+    margin-bottom:10px;
+  }
+  footer{
+    margin-top:26px;
+    padding-top:18px;
+    border-top:1px solid var(--ivory-soft);
+    text-align:center;
+  }
+  footer .brand{
+    font-size:13px;
+    font-weight:700;
+    color:var(--lavender-deep);
+    margin-bottom:6px;
+  }
+  footer .links{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  footer .links a{
+    color:var(--ink-soft);
+    text-decoration:none;
+  }
+  footer .links a:hover{ text-decoration:underline; }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="dots">
+    <span class="dot" data-dot="1"></span>
+    <span class="dot" data-dot="2"></span>
+    <span class="dot" data-dot="3"></span>
+    <span class="dot" data-dot="4"></span>
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="step" id="step-1">
+    <span class="badge">STEP 1</span>
+    <h2>오늘 화나거나 마음이 어지러운 일이 있었나요?<br>떠오르는 대로 적어보세요</h2>
+    <textarea id="input-raw" maxlength="400" placeholder="예) 오늘 ○○ 때문에 짜증나고 화난 상태다"></textarea>
+    <div class="char-count"><span id="count-raw">0</span>/400</div>
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-1-next" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step" id="step-2">
+    <span class="badge">STEP 2</span>
+    <h2>한 걸음 떨어져서 바라볼까요?</h2>
+    <div class="quote-box">
+      <span class="quote-mark">“</span>
+      <span id="quote-raw"></span>
+    </div>
+    <p class="reframe">이 사람은 왜 이런 마음이었을까요? 아래 질문에 가볍게 답해보세요. (답하지 않아도 괜찮아요)</p>
+    <div class="guide-q">
+      <label>어떤 상황이었나요?</label>
+      <input type="text" id="input-situation" maxlength="120" placeholder="선택 입력">
+    </div>
+    <div class="guide-q">
+      <label>그래서 왜 그렇게 느꼈을까요?</label>
+      <input type="text" id="input-reason" maxlength="120" placeholder="선택 입력">
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="btn-2-back">이전</button>
+      <button class="btn-primary" id="btn-2-next">다음</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step" id="step-3">
+    <span class="badge">STEP 3</span>
+    <h2>그래서 지금 나의 감정은</h2>
+    <div class="naming-row">“</div>
+    <input type="text" id="input-emotion" maxlength="30" placeholder="예) 사랑받고 싶은 마음">
+    <div class="naming-row" style="margin-top:6px;">”</div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn-secondary" id="btn-3-back">이전</button>
+      <button class="btn-primary" id="btn-3-next" disabled>이름 붙이기</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="step" id="step-4">
+    <span class="badge">RESULT</span>
+    <h2>오늘, 내 감정의 이름</h2>
+    <div class="result-quote">“<span id="result-raw"></span>”</div>
+    <div class="result-emotion-label">지금 나의 감정은</div>
+    <div class="result-emotion" id="result-emotion"></div>
+    <div class="no-save-notice">답은 저장되지 않아요 — 새로고침하면 사라져요</div>
+    <button class="btn-restart" id="btn-restart">다시 하기</button>
+  </section>
+
+  <footer>
+    <div class="brand">Written by iLang</div>
+    <div class="links">
+      인스타그램 <a href="https://www.instagram.com/ilang.archive" target="_blank" rel="noopener">@ilang.archive</a> ·
+      스레드 <a href="https://www.threads.net/@raony.ilang" target="_blank" rel="noopener">@raony.ilang</a><br>
+      블로그 <a href="https://blog.naver.com/ilang_archive" target="_blank" rel="noopener">blog.naver.com/ilang_archive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // 메모리 변수만 사용 — localStorage/쿠키/서버 전송 전혀 사용하지 않음. 새로고침 시 전부 초기화됨.
+  var state = { raw: "", situation: "", reason: "", emotion: "" };
+  var current = 1;
+
+  var elRaw = document.getElementById('input-raw');
+  var elCountRaw = document.getElementById('count-raw');
+  var elSituation = document.getElementById('input-situation');
+  var elReason = document.getElementById('input-reason');
+  var elEmotion = document.getElementById('input-emotion');
+
+  var btn1Next = document.getElementById('btn-1-next');
+  var btn2Back = document.getElementById('btn-2-back');
+  var btn2Next = document.getElementById('btn-2-next');
+  var btn3Back = document.getElementById('btn-3-back');
+  var btn3Next = document.getElementById('btn-3-next');
+  var btnRestart = document.getElementById('btn-restart');
+
+  function showStep(n){
+    current = n;
+    for (var i = 1; i <= 4; i++){
+      document.getElementById('step-' + i).classList.toggle('active', i === n);
+    }
+    var dots = document.querySelectorAll('.dot');
+    dots.forEach(function(d){
+      var idx = parseInt(d.getAttribute('data-dot'), 10);
+      d.classList.remove('active', 'done');
+      if (idx === n) d.classList.add('active');
+      else if (idx < n) d.classList.add('done');
+    });
+    if (n === 2){
+      document.getElementById('quote-raw').textContent = state.raw;
+    }
+    if (n === 4){
+      document.getElementById('result-raw').textContent = state.raw;
+      document.getElementById('result-emotion').textContent = state.emotion;
+    }
+  }
+
+  elRaw.addEventListener('input', function(){
+    state.raw = elRaw.value;
+    elCountRaw.textContent = elRaw.value.length;
+    btn1Next.disabled = elRaw.value.trim().length === 0;
+  });
+
+  elEmotion.addEventListener('input', function(){
+    state.emotion = elEmotion.value;
+    btn3Next.disabled = elEmotion.value.trim().length === 0;
+  });
+
+  btn1Next.addEventListener('click', function(){
+    if (elRaw.value.trim().length === 0) return;
+    showStep(2);
+  });
+
+  btn2Back.addEventListener('click', function(){ showStep(1); });
+
+  btn2Next.addEventListener('click', function(){
+    state.situation = elSituation.value;
+    state.reason = elReason.value;
+    showStep(3);
+  });
+
+  btn3Back.addEventListener('click', function(){ showStep(2); });
+
+  btn3Next.addEventListener('click', function(){
+    if (elEmotion.value.trim().length === 0) return;
+    state.emotion = elEmotion.value.trim();
+    showStep(4);
+  });
+
+  btnRestart.addEventListener('click', function(){
+    state = { raw: "", situation: "", reason: "", emotion: "" };
+    elRaw.value = "";
+    elSituation.value = "";
+    elReason.value = "";
+    elEmotion.value = "";
+    elCountRaw.textContent = "0";
+    btn1Next.disabled = true;
+    btn3Next.disabled = true;
+    showStep(1);
+  });
+
+  showStep(1);
+})();
+</script>
+
+</body>
+</html>
