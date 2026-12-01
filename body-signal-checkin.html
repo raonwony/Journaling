@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>몸의 신호 체크인</title>
+<style>
+  :root{
+    --ivory:#FBF7F0;
+    --ivory-soft:#F3ECE1;
+    --lavender:#C9BBE8;
+    --lavender-deep:#9C85C9;
+    --lavender-pale:#EFE9F8;
+    --ink:#4A4350;
+    --ink-soft:#8B8491;
+    --white:#FFFFFF;
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background:var(--ivory);
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    color:var(--ink);
+  }
+  body{
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    min-height:100vh;
+    padding:28px 16px 40px;
+  }
+  .widget{
+    width:100%;
+    max-width:420px;
+    background:var(--white);
+    border-radius:28px;
+    box-shadow:0 18px 40px -20px rgba(154,133,201,0.35), 0 2px 10px rgba(0,0,0,0.04);
+    padding:28px 24px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .dots{
+    display:flex;
+    gap:7px;
+    justify-content:center;
+    margin-bottom:22px;
+  }
+  .dot{
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--lavender-pale);
+    transition:all .25s ease;
+  }
+  .dot.active{
+    background:var(--lavender-deep);
+    width:20px;
+    border-radius:4px;
+  }
+  .dot.done{
+    background:var(--lavender);
+  }
+  .step{ display:none; animation:fadeIn .35s ease; }
+  .step.active{ display:block; }
+  @keyframes fadeIn{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .badge{
+    display:inline-block;
+    background:var(--lavender-pale);
+    color:var(--lavender-deep);
+    font-size:12px;
+    font-weight:600;
+    padding:4px 12px;
+    border-radius:999px;
+    margin-bottom:12px;
+    letter-spacing:.02em;
+  }
+  h2{
+    font-size:18px;
+    line-height:1.5;
+    margin:0 0 14px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  p.lead{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    margin:0 0 16px;
+  }
+  .bodymap-wrap{
+    display:flex;
+    justify-content:center;
+    margin-bottom:14px;
+  }
+  svg.bodymap{ width:100%; max-width:220px; height:auto; }
+  .hotspot{
+    fill:var(--white);
+    stroke:var(--lavender-deep);
+    stroke-width:2.5;
+    cursor:pointer;
+    transition:fill .2s ease, stroke .2s ease;
+  }
+  .hotspot:hover{ fill:var(--lavender-pale); }
+  .hotspot.selected{
+    fill:var(--lavender-deep);
+    stroke:var(--lavender-deep);
+  }
+  .hotspot-label{
+    font-size:10.5px;
+    fill:var(--ink-soft);
+    text-anchor:middle;
+    pointer-events:none;
+    font-weight:600;
+  }
+  .part-hint{
+    text-align:center;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:16px;
+    min-height:18px;
+  }
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .hidden{ display:none !important; }
+  .chip{
+    background:var(--ivory-soft);
+    color:var(--ink);
+    border:1.5px solid var(--ivory-soft);
+    border-radius:999px;
+    padding:9px 16px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .18s ease;
+  }
+  .chip:hover{ border-color:var(--lavender); }
+  .chip.selected{
+    background:var(--lavender-deep);
+    border-color:var(--lavender-deep);
+    color:var(--white);
+  }
+  input[type="text"]{
+    width:100%;
+    border:1.5px solid var(--ivory-soft);
+    background:var(--ivory);
+    border-radius:16px;
+    padding:13px 16px;
+    font-size:14.5px;
+    font-family:inherit;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .2s ease;
+  }
+  input[type="text"]:focus{
+    border-color:var(--lavender);
+    background:var(--white);
+  }
+  input::placeholder{ color:#C8C2CE; }
+  .custom-input-wrap{
+    margin-bottom:4px;
+  }
+  .quote-box{
+    background:var(--lavender-pale);
+    border-radius:16px;
+    padding:16px 18px;
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink);
+    margin-bottom:18px;
+  }
+  .quote-box b{ color:var(--lavender-deep); }
+  .result-summary{
+    text-align:center;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+    font-weight:600;
+  }
+  .result-flow{
+    text-align:center;
+    font-size:19px;
+    font-weight:800;
+    color:var(--lavender-deep);
+    background:var(--lavender-pale);
+    border-radius:20px;
+    padding:24px 16px;
+    margin-bottom:16px;
+    line-height:1.6;
+    word-break:keep-all;
+  }
+  .result-flow .arrow{
+    display:block;
+    font-size:13px;
+    color:var(--ink-soft);
+    font-weight:600;
+    margin:4px 0;
+  }
+  .no-save-notice{
+    text-align:center;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:22px;
+  }
+  .no-save-notice::before{ content:"🔒 "; }
+  .btn-row{
+    display:flex;
+    gap:10px;
+    margin-top:4px;
+  }
+  button{
+    font-family:inherit;
+    border:none;
+    cursor:pointer;
+    border-radius:16px;
+    font-size:15px;
+    font-weight:700;
+    padding:14px 18px;
+    transition:opacity .2s ease, transform .1s ease;
+  }
+  button:active{ transform:scale(0.98); }
+  .btn-primary{
+    flex:1;
+    background:var(--lavender-deep);
+    color:var(--white);
+  }
+  .btn-primary:disabled{
+    background:#DCD4EC;
+    cursor:not-allowed;
+  }
+  .btn-secondary{
+    background:var(--ivory-soft);
+    color:var(--ink-soft);
+  }
+  .btn-restart{
+    width:100%;
+    background:var(--ivory-soft);
+    color:var(--lavender-deep);
+  }
+  footer{
+    margin-top:26px;
+    padding-top:18px;
+    border-top:1px solid var(--ivory-soft);
+    text-align:center;
+  }
+  footer .brand{
+    font-size:13px;
+    font-weight:700;
+    color:var(--lavender-deep);
+    margin-bottom:6px;
+  }
+  footer .links{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  footer .links a{
+    color:var(--ink-soft);
+    text-decoration:none;
+  }
+  footer .links a:hover{ text-decoration:underline; }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="dots">
+    <span class="dot" data-dot="1"></span>
+    <span class="dot" data-dot="2"></span>
+    <span class="dot" data-dot="3"></span>
+  </div>
+
+  <!-- STEP 1: 바디맵 -->
+  <section class="step" id="step-1">
+    <span class="badge">STEP 1</span>
+    <h2>지금 몸 어딘가에서<br>느껴지는 감각이 있나요?</h2>
+    <p class="lead">그림에서 느껴지는 부위를 탭해보세요.</p>
+
+    <div class="bodymap-wrap">
+      <svg class="bodymap" viewBox="0 0 300 420" xmlns="http://www.w3.org/2000/svg">
+        <!-- 단순 픽토그램 실루엣: 원(머리) + 캡슐형 팔다리 + 둥근 몸통, 디테일 없음 -->
+        <line x1="108" y1="120" x2="60" y2="252" stroke="#D6C8EF" stroke-width="34" stroke-linecap="round"/>
+        <line x1="192" y1="120" x2="240" y2="252" stroke="#D6C8EF" stroke-width="34" stroke-linecap="round"/>
+        <line x1="128" y1="248" x2="116" y2="392" stroke="#D6C8EF" stroke-width="38" stroke-linecap="round"/>
+        <line x1="172" y1="248" x2="184" y2="392" stroke="#D6C8EF" stroke-width="38" stroke-linecap="round"/>
+        <rect x="98" y="98" width="104" height="155" rx="42" fill="#D6C8EF"/>
+        <circle cx="150" cy="52" r="38" fill="#D6C8EF"/>
+
+        <!-- 턱 핫스팟 -->
+        <circle class="hotspot" data-part="턱" cx="150" cy="82" r="16"></circle>
+        <text class="hotspot-label" x="194" y="86" style="text-anchor:start;">턱</text>
+
+        <!-- 어깨 핫스팟 (좌/우) -->
+        <circle class="hotspot" data-part="어깨" cx="108" cy="122" r="16"></circle>
+        <circle class="hotspot" data-part="어깨" cx="192" cy="122" r="16"></circle>
+        <text class="hotspot-label" x="104" y="98" style="text-anchor:end;">어깨</text>
+
+        <!-- 가슴/명치 핫스팟 -->
+        <circle class="hotspot" data-part="가슴/명치" cx="150" cy="180" r="20"></circle>
+        <text class="hotspot-label" x="150" y="216">가슴 · 명치</text>
+
+        <!-- 손끝 핫스팟 (좌/우) -->
+        <circle class="hotspot" data-part="손끝" cx="60" cy="256" r="14"></circle>
+        <circle class="hotspot" data-part="손끝" cx="240" cy="256" r="14"></circle>
+        <text class="hotspot-label" x="38" y="260" style="text-anchor:end;">손끝</text>
+        <text class="hotspot-label" x="262" y="260" style="text-anchor:start;">손끝</text>
+      </svg>
+    </div>
+
+    <div class="part-hint" id="part-hint">부위를 탭하면 느껴지는 감각을 고를 수 있어요</div>
+
+    <div class="chip-row hidden" id="sensation-chips"></div>
+    <div class="custom-input-wrap hidden" id="sensation-custom-wrap">
+      <input type="text" id="input-sensation-custom" maxlength="20" placeholder="또는 직접 입력해보세요">
+    </div>
+
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn-primary" id="btn-1-next" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: 감정 연결 -->
+  <section class="step" id="step-2">
+    <span class="badge">STEP 2</span>
+    <h2>그 감각, 어떤 감정과<br>가장 가까울까요?</h2>
+    <div class="quote-box">
+      <span id="quote-part"></span>에서 느껴지는 <b><span id="quote-sensation"></span></b>
+    </div>
+
+    <div class="chip-row" id="emotion-chips">
+      <span class="chip" data-emotion="화남">화남</span>
+      <span class="chip" data-emotion="서운함">서운함</span>
+      <span class="chip" data-emotion="긴장">긴장</span>
+      <span class="chip" data-emotion="지침">지침</span>
+      <span class="chip" data-emotion="불안">불안</span>
+      <span class="chip" data-emotion="설렘">설렘</span>
+    </div>
+    <div class="custom-input-wrap">
+      <input type="text" id="input-emotion-custom" maxlength="20" placeholder="또는 직접 입력해보세요">
+    </div>
+
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn-secondary" id="btn-2-back">이전</button>
+      <button class="btn-primary" id="btn-2-next" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: 결과 -->
+  <section class="step" id="step-3">
+    <span class="badge">RESULT</span>
+    <h2>몸이 먼저 보낸 신호</h2>
+    <div class="result-summary">오늘 몸이 알려준 것</div>
+    <div class="result-flow">
+      <span id="result-part"></span> — <span id="result-sensation"></span>
+      <span class="arrow">↓</span>
+      <span id="result-emotion"></span>
+    </div>
+    <div class="no-save-notice">답은 저장되지 않아요 — 새로고침하면 사라져요</div>
+    <button class="btn-restart" id="btn-restart">다시 하기</button>
+  </section>
+
+  <footer>
+    <div class="brand">Written by iLang</div>
+    <div class="links">
+      인스타그램 <a href="https://www.instagram.com/ilang.archive" target="_blank" rel="noopener">@ilang.archive</a> ·
+      스레드 <a href="https://www.threads.net/@raony.ilang" target="_blank" rel="noopener">@raony.ilang</a><br>
+      블로그 <a href="https://blog.naver.com/ilang_archive" target="_blank" rel="noopener">blog.naver.com/ilang_archive</a> ·
+      유튜브 <a href="https://youtube.com/@iLangarchive" target="_blank" rel="noopener">@iLangarchive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // 메모리 변수만 사용 — localStorage/쿠키/서버 전송 전혀 사용하지 않음. 새로고침 시 전부 초기화됨.
+  var SENSATIONS = {
+    "턱": ["꽉 물림", "뻐근함", "저릿함"],
+    "어깨": ["뻣뻣함", "무거움", "긴장됨"],
+    "가슴/명치": ["답답함", "조임", "두근거림"],
+    "손끝": ["차가움", "저림", "떨림"]
+  };
+
+  var state = { part: "", sensation: "", emotion: "" };
+
+  var hotspots = document.querySelectorAll('.hotspot');
+  var partHint = document.getElementById('part-hint');
+  var sensationChips = document.getElementById('sensation-chips');
+  var sensationCustomWrap = document.getElementById('sensation-custom-wrap');
+  var inputSensationCustom = document.getElementById('input-sensation-custom');
+  var btn1Next = document.getElementById('btn-1-next');
+
+  var quotePart = document.getElementById('quote-part');
+  var quoteSensation = document.getElementById('quote-sensation');
+  var emotionChips = document.querySelectorAll('#emotion-chips .chip');
+  var inputEmotionCustom = document.getElementById('input-emotion-custom');
+  var btn2Back = document.getElementById('btn-2-back');
+  var btn2Next = document.getElementById('btn-2-next');
+
+  var resultPart = document.getElementById('result-part');
+  var resultSensation = document.getElementById('result-sensation');
+  var resultEmotion = document.getElementById('result-emotion');
+  var btnRestart = document.getElementById('btn-restart');
+
+  function showStep(n){
+    for (var i = 1; i <= 3; i++){
+      document.getElementById('step-' + i).classList.toggle('active', i === n);
+    }
+    var dots = document.querySelectorAll('.dot');
+    dots.forEach(function(d){
+      var idx = parseInt(d.getAttribute('data-dot'), 10);
+      d.classList.remove('active', 'done');
+      if (idx === n) d.classList.add('active');
+      else if (idx < n) d.classList.add('done');
+    });
+    if (n === 2){
+      quotePart.textContent = state.part;
+      quoteSensation.textContent = state.sensation;
+    }
+    if (n === 3){
+      resultPart.textContent = state.part;
+      resultSensation.textContent = state.sensation;
+      resultEmotion.textContent = state.emotion;
+    }
+  }
+
+  function renderSensationChips(part){
+    sensationChips.innerHTML = "";
+    var words = SENSATIONS[part] || [];
+    words.forEach(function(word){
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = word;
+      chip.setAttribute('data-sensation', word);
+      chip.addEventListener('click', function(){
+        selectSensationChip(chip, word);
+      });
+      sensationChips.appendChild(chip);
+    });
+    sensationChips.classList.remove('hidden');
+    sensationCustomWrap.classList.remove('hidden');
+  }
+
+  function selectSensationChip(chipEl, word){
+    var chips = sensationChips.querySelectorAll('.chip');
+    chips.forEach(function(c){ c.classList.remove('selected'); });
+    chipEl.classList.add('selected');
+    inputSensationCustom.value = "";
+    state.sensation = word;
+    btn1Next.disabled = false;
+  }
+
+  hotspots.forEach(function(h){
+    h.addEventListener('click', function(){
+      var part = h.getAttribute('data-part');
+      state.part = part;
+      state.sensation = "";
+      btn1Next.disabled = true;
+
+      hotspots.forEach(function(o){
+        o.classList.toggle('selected', o.getAttribute('data-part') === part);
+      });
+      partHint.textContent = "“" + part + "”에서 느껴지는 감각을 골라보세요";
+      renderSensationChips(part);
+    });
+  });
+
+  inputSensationCustom.addEventListener('input', function(){
+    var val = inputSensationCustom.value.trim();
+    if (val.length > 0){
+      var chips = sensationChips.querySelectorAll('.chip');
+      chips.forEach(function(c){ c.classList.remove('selected'); });
+      state.sensation = val;
+      btn1Next.disabled = false;
+    } else if (!sensationChips.querySelector('.chip.selected')) {
+      state.sensation = "";
+      btn1Next.disabled = true;
+    }
+  });
+
+  btn1Next.addEventListener('click', function(){
+    if (!state.part || !state.sensation) return;
+    showStep(2);
+  });
+
+  emotionChips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      emotionChips.forEach(function(c){ c.classList.remove('selected'); });
+      chip.classList.add('selected');
+      inputEmotionCustom.value = "";
+      state.emotion = chip.getAttribute('data-emotion');
+      btn2Next.disabled = false;
+    });
+  });
+
+  inputEmotionCustom.addEventListener('input', function(){
+    var val = inputEmotionCustom.value.trim();
+    if (val.length > 0){
+      emotionChips.forEach(function(c){ c.classList.remove('selected'); });
+      state.emotion = val;
+      btn2Next.disabled = false;
+    } else {
+      var selected = document.querySelector('#emotion-chips .chip.selected');
+      if (!selected){
+        state.emotion = "";
+        btn2Next.disabled = true;
+      }
+    }
+  });
+
+  btn2Back.addEventListener('click', function(){ showStep(1); });
+
+  btn2Next.addEventListener('click', function(){
+    if (!state.emotion) return;
+    showStep(3);
+  });
+
+  btnRestart.addEventListener('click', function(){
+    state = { part: "", sensation: "", emotion: "" };
+    hotspots.forEach(function(o){ o.classList.remove('selected'); });
+    sensationChips.innerHTML = "";
+    sensationChips.classList.add('hidden');
+    sensationCustomWrap.classList.add('hidden');
+    inputSensationCustom.value = "";
+    partHint.textContent = "부위를 탭하면 느껴지는 감각을 고를 수 있어요";
+    btn1Next.disabled = true;
+
+    emotionChips.forEach(function(c){ c.classList.remove('selected'); });
+    inputEmotionCustom.value = "";
+    btn2Next.disabled = true;
+
+    showStep(1);
+  });
+
+  showStep(1);
+})();
+</script>
+
+</body>
+</html>
