@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>가치 명료화 — 그때 지키고 싶었던 것 한 줄</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #F6F1EA;
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 28px 16px 40px;
+  }
+</style>
+</head>
+<body>
+
+<div id="ilang-value-widget" style="width:100%; display:flex; justify-content:center;">
+<style>
+  #ilang-value-widget {
+    --paper: #FCFAF7;
+    --soft: #F3ECE1;
+    --orange: #F26A2E;
+    --orange-soft: #FFF2EC;
+    --orange-border: #FAD3C1;
+    --green: #6EB893;
+    --green-soft: #ECF7F1;
+    --ink: #23201D;
+    --ink-soft: #7C756D;
+    --white: #FFFFFF;
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color: var(--ink);
+  }
+  #ilang-value-widget * { box-sizing: border-box; }
+  #ilang-value-widget .widget {
+    width: 100%;
+    max-width: 430px;
+    background: var(--white);
+    border: 1px solid #ECE4D9;
+    border-radius: 24px;
+    box-shadow: 0 18px 40px -22px rgba(35, 32, 29, 0.22), 0 2px 10px rgba(0, 0, 0, 0.03);
+    padding: 26px 22px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  #ilang-value-widget .dots {
+    display: flex;
+    gap: 7px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  #ilang-value-widget .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--soft);
+    transition: all 0.25s ease;
+  }
+  #ilang-value-widget .dot.active {
+    background: var(--orange);
+    width: 22px;
+    border-radius: 4px;
+  }
+  #ilang-value-widget .dot.done {
+    background: #F6AD8B;
+  }
+  #ilang-value-widget .step {
+    display: none;
+    animation: ilangFadeIn 0.3s ease;
+  }
+  #ilang-value-widget .step.active {
+    display: block;
+  }
+  @keyframes ilangFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #ilang-value-widget .badge {
+    display: inline-block;
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    margin-bottom: 11px;
+    letter-spacing: 0.01em;
+  }
+  #ilang-value-widget h2 {
+    font-size: 18px;
+    line-height: 1.48;
+    margin: 0 0 8px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  #ilang-value-widget p.lead {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    margin: 0 0 16px;
+  }
+  #ilang-value-widget .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  #ilang-value-widget .chip {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1.5px solid #EAE2D6;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: inherit;
+  }
+  #ilang-value-widget .chip:hover {
+    border-color: var(--orange-border);
+    background: var(--orange-soft);
+  }
+  #ilang-value-widget .chip.selected {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--white);
+  }
+  #ilang-value-widget .input-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  #ilang-value-widget input[type="text"] {
+    width: 100%;
+    border: 1.5px solid #EAE2D6;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-size: 13.5px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    font-family: inherit;
+  }
+  #ilang-value-widget input[type="text"]:focus {
+    border-color: var(--orange);
+    background: var(--white);
+  }
+  #ilang-value-widget input::placeholder {
+    color: #B9B0A6;
+  }
+  #ilang-value-widget .hint-card {
+    background: var(--paper);
+    border: 1px solid #EAE2D6;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  #ilang-value-widget .result-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  #ilang-value-widget .flow-item {
+    background: var(--white);
+    border: 1px solid #EDE5DA;
+    border-radius: 12px;
+    padding: 10px 13px;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  #ilang-value-widget .flow-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 3px;
+  }
+  #ilang-value-widget .flow-item.value-box {
+    background: var(--orange-soft);
+    border-color: var(--orange-border);
+  }
+  #ilang-value-widget .flow-item.value-box .flow-tag {
+    color: var(--orange);
+  }
+  #ilang-value-widget .flow-arrow {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1;
+  }
+  #ilang-value-widget .quote-box {
+    background: var(--green-soft);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #2E4B3C;
+    margin-bottom: 12px;
+  }
+  #ilang-value-widget .no-save-notice {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin: 6px 0 0;
+  }
+  #ilang-value-widget .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  #ilang-value-widget button.btn {
+    flex: 1;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: inherit;
+  }
+  #ilang-value-widget button.btn:active {
+    transform: scale(0.98);
+  }
+  #ilang-value-widget .btn-primary {
+    background: var(--orange);
+    color: var(--white);
+  }
+  #ilang-value-widget .btn-primary:disabled {
+    background: #E8DFD5;
+    color: #A89E93;
+    cursor: not-allowed;
+  }
+  #ilang-value-widget .btn-secondary {
+    background: var(--soft);
+    color: var(--ink);
+    flex: 0.48;
+  }
+  #ilang-value-widget .btn-copy {
+    background: var(--ink);
+    color: var(--white);
+  }
+  #ilang-value-widget .copy-toast {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    min-height: 18px;
+    margin-top: 8px;
+  }
+  #ilang-value-widget footer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed #E5DDD2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  #ilang-value-widget footer .brand {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  #ilang-value-widget footer .links a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    margin-left: 8px;
+  }
+  #ilang-value-widget footer .links a:hover {
+    color: var(--orange);
+    text-decoration: underline;
+  }
+</style>
+
+  <div class="widget">
+    <div class="dots" aria-hidden="true">
+      <div class="dot active" id="ivw-dot-1"></div>
+      <div class="dot" id="ivw-dot-2"></div>
+      <div class="dot" id="ivw-dot-3"></div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="step active" id="ivw-step-1">
+      <div class="badge">STEP 1 · 감정의 흔적</div>
+      <h2>최근에 마음이 유난히<br>크게 움직였던 순간이 있었나요?</h2>
+      <p class="lead">거창한 사건이 아니어도 괜찮아요. 유독 오래 남았던 감정을 하나 골라보거나 직접 적어보세요.</p>
+      <div class="chip-row" id="ivw-emotion-chips">
+        <button type="button" class="chip" data-val="유난히 서운했다">유난히 서운했다</button>
+        <button type="button" class="chip" data-val="갑자기 화가 났다">갑자기 화가 났다</button>
+        <button type="button" class="chip" data-val="괜히 조급해졌다">괜히 조급해졌다</button>
+        <button type="button" class="chip" data-val="마음이 무거웠다">마음이 무거웠다</button>
+        <button type="button" class="chip" data-val="이유 없이 부러웠다">이유 없이 부러웠다</button>
+      </div>
+      <label class="input-label" for="ivw-moment-input">그때 상황을 짧게 덧붙여도 좋아요 (선택)</label>
+      <input type="text" id="ivw-moment-input" placeholder="예: 별것 아닌 말 한마디가 계속 맴돌았어요">
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="ivw-next-1" disabled>다음으로</button>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step" id="ivw-step-2">
+      <div class="badge">STEP 2 · 가치 힌트 찾기</div>
+      <h2>그 감정 밑에서,<br>내가 지키고 싶었던 건 뭐였을까요?</h2>
+      <p class="lead">정답을 맞히기보다 "아, 이런 걸 소중하게 여겼나?" 하고 가볍게 힌트 하나를 골라봐요.</p>
+      <div class="chip-row" id="ivw-value-chips">
+        <button type="button" class="chip" data-val="존중받고 싶음">존중받고 싶음</button>
+        <button type="button" class="chip" data-val="내 속도 지키기">내 속도 지키기</button>
+        <button type="button" class="chip" data-val="솔직한 대화">솔직한 대화</button>
+        <button type="button" class="chip" data-val="다정함과 연결">다정함과 연결</button>
+        <button type="button" class="chip" data-val="마음의 안정감">마음의 안정감</button>
+        <button type="button" class="chip" data-val="내가 정한 기준">내가 정한 기준</button>
+      </div>
+      <label class="input-label" for="ivw-value-input">직접 떠오른 단어가 있다면 적어보세요 (선택)</label>
+      <input type="text" id="ivw-value-input" placeholder="예: 내 시간의 주도권, 배려">
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="ivw-prev-2">이전</button>
+        <button type="button" class="btn btn-primary" id="ivw-next-2" disabled>한 줄 정리하기</button>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step" id="ivw-step-3">
+      <div class="badge">STEP 3 · 오늘의 가치 힌트</div>
+      <h2>감정이 남겨준<br>작은 단서 하나</h2>
+      <div class="hint-card">
+        <div class="result-flow">
+          <div class="flow-item">
+            <span class="flow-tag">크게 움직였던 순간</span>
+            <div id="ivw-res-emotion"></div>
+          </div>
+          <div class="flow-arrow">↓ 왜 그토록 거슬렸을까?</div>
+          <div class="flow-item value-box">
+            <span class="flow-tag">내가 지키고 싶었던 것 (힌트)</span>
+            <div id="ivw-res-value" style="font-weight:700;"></div>
+          </div>
+        </div>
+        <div class="quote-box">
+          감정 한 번으로 내 가치를 단정할 필요는 없어요. 가치도 시간에 따라 바뀌니까요. 오늘은 이 힌트 한 줄만 다이어리 한켠에 가볍게 붙여두면 충분해요.
+        </div>
+        <p class="no-save-notice">🔒 입력하신 내용은 서버에 저장되지 않고 이 화면에만 머뭅니다.</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="ivw-restart">다시 적기</button>
+        <button type="button" class="btn btn-copy" id="ivw-copy-btn">한 줄 복사하기</button>
+      </div>
+      <div class="copy-toast" id="ivw-copy-toast"></div>
+    </div>
+
+    <footer>
+      <span class="brand">일랑작업소 · 기록 연구소</span>
+      <span class="links">
+        <a href="https://ctee.kr/place/ilangarchive" target="_blank" rel="noopener">크티</a>
+        <a href="https://www.instagram.com/ilang.archive" target="_blank" rel="noopener">인스타</a>
+        <a href="https://youtube.com/@iLangarchive" target="_blank" rel="noopener">유튜브</a>
+      </span>
+    </footer>
+  </div>
+
+<script>
+(function() {
+  var root = document.getElementById('ilang-value-widget');
+  if (!root) return;
+
+  var state = { emotion: '', moment: '', valueChip: '', valueCustom: '' };
+
+  function setStep(num) {
+    for (var i = 1; i <= 3; i++) {
+      var stepEl = root.querySelector('#ivw-step-' + i);
+      var dotEl = root.querySelector('#ivw-dot-' + i);
+      if (stepEl) stepEl.classList.toggle('active', i === num);
+      if (dotEl) {
+        dotEl.classList.toggle('active', i === num);
+        dotEl.classList.toggle('done', i < num);
+      }
+    }
+  }
+
+  function updateButtons() {
+    var hasStep1 = Boolean(state.emotion || state.moment.trim());
+    var hasStep2 = Boolean(state.valueChip || state.valueCustom.trim());
+    root.querySelector('#ivw-next-1').disabled = !hasStep1;
+    root.querySelector('#ivw-next-2').disabled = !hasStep2;
+  }
+
+  root.querySelectorAll('#ivw-emotion-chips .chip').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var wasSelected = btn.classList.contains('selected');
+      root.querySelectorAll('#ivw-emotion-chips .chip').forEach(function(c) { c.classList.remove('selected'); });
+      if (wasSelected) {
+        state.emotion = '';
+      } else {
+        btn.classList.add('selected');
+        state.emotion = btn.getAttribute('data-val');
+      }
+      updateButtons();
+    });
+  });
+
+  root.querySelector('#ivw-moment-input').addEventListener('input', function(e) {
+    state.moment = e.target.value;
+    updateButtons();
+  });
+
+  root.querySelectorAll('#ivw-value-chips .chip').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var wasSelected = btn.classList.contains('selected');
+      root.querySelectorAll('#ivw-value-chips .chip').forEach(function(c) { c.classList.remove('selected'); });
+      if (wasSelected) {
+        state.valueChip = '';
+      } else {
+        btn.classList.add('selected');
+        state.valueChip = btn.getAttribute('data-val');
+      }
+      updateButtons();
+    });
+  });
+
+  root.querySelector('#ivw-value-input').addEventListener('input', function(e) {
+    state.valueCustom = e.target.value;
+    updateButtons();
+  });
+
+  root.querySelector('#ivw-next-1').addEventListener('click', function() { setStep(2); });
+  root.querySelector('#ivw-prev-2').addEventListener('click', function() { setStep(1); });
+
+  root.querySelector('#ivw-next-2').addEventListener('click', function() {
+    var emoParts = [];
+    if (state.emotion) emoParts.push(state.emotion);
+    if (state.moment.trim()) emoParts.push('(' + state.moment.trim() + ')');
+    var valParts = [];
+    if (state.valueChip) valParts.push(state.valueChip);
+    if (state.valueCustom.trim()) valParts.push(state.valueCustom.trim());
+
+    root.querySelector('#ivw-res-emotion').textContent = emoParts.join(' ');
+    root.querySelector('#ivw-res-value').textContent = valParts.join(' · ');
+    root.querySelector('#ivw-copy-toast').textContent = '';
+    setStep(3);
+  });
+
+  root.querySelector('#ivw-copy-btn').addEventListener('click', function() {
+    var emoText = root.querySelector('#ivw-res-emotion').textContent;
+    var valText = root.querySelector('#ivw-res-value').textContent;
+    var text = '[가치 힌트] ' + emoText + ' → 지키고 싶었던 것: ' + valText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        root.querySelector('#ivw-copy-toast').textContent = '다이어리에 붙일 한 줄이 복사되었어요.';
+      });
+    } else {
+      root.querySelector('#ivw-copy-toast').textContent = text;
+    }
+  });
+
+  root.querySelector('#ivw-restart').addEventListener('click', function() {
+    state = { emotion: '', moment: '', valueChip: '', valueCustom: '' };
+    root.querySelectorAll('.chip').forEach(function(c) { c.classList.remove('selected'); });
+    root.querySelector('#ivw-moment-input').value = '';
+    root.querySelector('#ivw-value-input').value = '';
+    root.querySelector('#ivw-copy-toast').textContent = '';
+    updateButtons();
+    setStep(1);
+  });
+})();
+</script>
+</div>
+
+</body>
+</html>
