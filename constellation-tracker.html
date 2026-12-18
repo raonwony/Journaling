@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iLANG · 채움과 비움의 별자리 트래커</title>
+<style>
+  :root{
+    --paper:#F7F5F0;
+    --ink:#1E242B;
+    --ink-soft:#6B7280;
+    --line:#E5E1D8;
+    --gold:#E8C266;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:20px 16px 48px;
+  }
+  .wrap{max-width:780px;margin:0 auto;position:relative}
+
+  .top-bar{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    margin-bottom:12px;gap:12px;flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:4px;
+  }
+  h1{font-size:18px;font-weight:600;letter-spacing:-.02em}
+  .sky-badge{
+    font-size:12px;padding:5px 12px;border-radius:999px;
+    background:#fff;border:1px solid var(--line);color:var(--ink);
+    font-weight:500;
+  }
+
+  /* 별자리 캔버스 + v1 스타일 선명한 HTML 캡션 */
+  .canvas-shell{
+    position:relative;
+    background:#070B19;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 18px 42px -20px rgba(7,11,25,.55);
+    aspect-ratio:16 / 10;
+  }
+  canvas{display:block;width:100%;height:100%;cursor:pointer}
+
+  .canvas-caption{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:36px 20px 16px;
+    background:linear-gradient(to top, rgba(5,8,20,0.62), rgba(5,8,20,0));
+    display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
+    pointer-events:none;
+    text-shadow:0 1px 8px rgba(0,0,0,0.55);
+  }
+  .canvas-caption .month-title{
+    display:flex;flex-direction:column;gap:2px;
+    white-space:nowrap;
+  }
+  .canvas-caption .month-name{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:11.5px;letter-spacing:.12em;color:rgba(248,231,185,0.85);
+  }
+  .canvas-caption .const-name{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:12px;letter-spacing:.06em;color:#F8E7B9;
+  }
+  .canvas-caption .sky-quote{
+    font-size:15px;font-weight:400;color:rgba(255,255,255,0.95);
+    text-align:right;line-height:1.35;
+  }
+
+  .readout{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+    margin:14px 2px 12px;font-size:12.5px;color:var(--ink-soft);
+  }
+  .readout b{color:var(--ink);font-weight:600}
+  .legend{
+    margin-left:auto;display:flex;gap:12px;align-items:center;font-size:11.5px;
+  }
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{display:inline-block;border-radius:50%;background:radial-gradient(circle,#FFF9DF 0%,#E8C266 60%,#B8892B 100%)}
+  .dot.s0{width:7px;height:7px;background:#DDD7CA}
+  .dot.s1{width:7px;height:7px}
+  .dot.s2{width:10px;height:10px}
+  .dot.s3{width:13px;height:13px;box-shadow:0 0 8px rgba(232,194,102,.9)}
+
+  /* 레이아웃 밀림 없는 플로팅 캡슐 팝오버 */
+  .strip-wrap{position:relative;margin-bottom:14px}
+  .popover{
+    position:absolute;
+    z-index:20;
+    display:none;
+    align-items:center;gap:4px;
+    padding:6px 8px;
+    background:#1F2735;color:#F8E7B9;
+    border-radius:999px;
+    box-shadow:0 10px 26px -6px rgba(7,11,25,.55);
+    white-space:nowrap;
+    transform:translate(-50%, -100%);
+    margin-top:-8px;
+  }
+  .popover.open{display:flex}
+  .popover::after{
+    content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);
+    border-left:6px solid transparent;border-right:6px solid transparent;
+    border-top:6px solid #1F2735;
+  }
+  .pop-day{font-size:11px;font-weight:600;color:#fff;padding:0 6px 0 4px}
+  .pick-btn{
+    font:inherit;font-size:11px;padding:4px 9px;border-radius:999px;
+    border:1px solid rgba(248,231,185,.22);background:rgba(255,255,255,.08);
+    color:#F8E7B9;cursor:pointer;transition:background .12s;
+  }
+  .pick-btn:hover{background:rgba(248,231,185,.24)}
+  .pick-btn.active{background:#E8C266;color:#1F2735;border-color:#E8C266;font-weight:600}
+
+  /* 28일 터치 스트립 */
+  .strip{
+    display:grid;
+    grid-template-columns:repeat(14,1fr);
+    gap:5px;
+  }
+  .cell{
+    position:relative;height:42px;border-radius:5px;
+    border:1px solid var(--line);background:#fff;
+    cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3px;
+    transition:transform .12s,border-color .15s,background .15s;
+    font-family:inherit;
+  }
+  .cell:hover{border-color:#B8A88A;transform:translateY(-1px)}
+  .cell.selected{outline:2px solid #1F2735;outline-offset:1px}
+  .cell .num{font-size:10px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .cell .star-ind{
+    width:7px;height:7px;border-radius:50%;background:#E9E5DC;
+    transition:all .18s;
+  }
+  .cell[data-val="1"]{background:#FAF7F0;border-color:#DFD3B8}
+  .cell[data-val="1"] .star-ind{width:7px;height:7px;background:var(--gold);box-shadow:0 0 5px rgba(232,194,102,.7)}
+  .cell[data-val="2"]{background:#F5EFE0;border-color:#D2BA84}
+  .cell[data-val="2"] .star-ind{width:10px;height:10px;background:var(--gold);box-shadow:0 0 8px rgba(232,194,102,.9)}
+  .cell[data-val="3"]{background:#1F2735;border-color:#1F2735}
+  .cell[data-val="3"] .num{color:#E6D5A9}
+  .cell[data-val="3"] .star-ind{width:12px;height:12px;background:radial-gradient(circle,#FFF9E2 0%,#F2CA6B 70%);box-shadow:0 0 11px rgba(242,202,107,1)}
+
+  /* 하단 컨트롤 */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    padding-top:12px;border-top:1px solid var(--line);
+  }
+  button.btn{
+    font:inherit;font-size:12.5px;padding:8px 14px;
+    border:1px solid var(--line);border-radius:6px;
+    background:#fff;color:var(--ink);cursor:pointer;
+    transition:background .12s,border-color .12s;
+  }
+  button.btn.primary{background:#1F2735;color:#F8E7B9;border-color:#1F2735;font-weight:500}
+  button.btn.primary:hover{background:#2D384B}
+  button.btn:disabled{opacity:.55;cursor:not-allowed}
+  .text-reset{
+    background:none;border:none;font:inherit;font-size:11.5px;
+    color:#9CA3AF;cursor:pointer;text-decoration:underline;
+  }
+  .text-reset:hover{color:var(--ink-soft)}
+  .spacer{flex:1 1 auto}
+
+  /* 월말 마무리 보상 패널 */
+  .finish-panel{
+    display:none;margin-top:12px;padding:14px 16px;
+    background:#fff;border:1px solid #D9CEB6;border-radius:8px;
+  }
+  .finish-panel.open{display:block}
+  .finish-panel h3{font-size:13.5px;margin-bottom:5px;color:var(--ink)}
+  .finish-panel p{font-size:12px;color:var(--ink-soft);margin-bottom:10px}
+  .finish-row{display:flex;gap:8px;flex-wrap:wrap}
+  .finish-input{
+    flex:1 1 240px;font:inherit;font-size:13px;padding:8px 11px;
+    border:1px solid var(--line);border-radius:5px;background:#FAF9F6;
+  }
+  .finish-input:focus{outline:1.5px solid #1F2735;background:#fff}
+
+  .tip{margin-top:10px;font-size:11.5px;color:var(--ink-soft);line-height:1.55}
+
+  @media(max-width:600px){
+    .strip{grid-template-columns:repeat(7,1fr)}
+    .legend{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div>
+      <div class="eyebrow" id="eyebrow">iLANG ARCHIVE · FEBRUARY CONSTELLATION</div>
+      <h1>나의 별자리 기록지</h1>
+    </div>
+    <div class="sky-badge" id="sky-label">이른 저녁 하늘 · 이른 별</div>
+  </div>
+
+  <div class="canvas-shell">
+    <canvas id="cv" width="1440" height="900"></canvas>
+    <div class="canvas-caption">
+      <div class="month-title">
+        <span class="month-name" id="month-name">FEBRUARY</span>
+        <span class="const-name" id="const-name">EMPTY SKY</span>
+      </div>
+      <div class="sky-quote" id="sky-sub">아직 맑은 초저녁, 첫 별들이 고개를 내밀었습니다</div>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div>별 켠 날 <b id="r-days">0</b> / <span id="r-total">28</span>일</div>
+    <div>비움 <b id="r-empty">28</b> · 내려놓음 <b id="r-rest">0</b> · 채움 <b id="r-fill">0</b></div>
+    <div class="legend">
+      <span><i class="dot s0"></i>비움</span>
+      <span><i class="dot s1"></i>내려놓음</span>
+      <span><i class="dot s2"></i>가볍게</span>
+      <span><i class="dot s3"></i>꽉 채움</span>
+    </div>
+  </div>
+
+  <div class="strip-wrap" id="strip-wrap">
+    <div class="popover" id="popover">
+      <span class="pop-day" id="pop-title">1일</span>
+      <button class="pick-btn" data-set="1">내려놓음</button>
+      <button class="pick-btn" data-set="2">가볍게</button>
+      <button class="pick-btn" data-set="3">꽉 채움</button>
+      <button class="pick-btn" data-set="0">비움</button>
+    </div>
+    <div class="strip" id="strip"></div>
+  </div>
+
+  <div class="controls">
+    <div class="spacer"></div>
+    <button class="btn primary" id="open-finish">✨ 이달의 하늘 마무리하기</button>
+  </div>
+
+  <div class="finish-panel" id="finish-panel">
+    <h3>이달의 하늘에 나만의 한 문장을 새겨보세요</h3>
+    <p>이번 달 하늘 사진 저장은 [이달의 하늘 마무리하기]에서만 가능하며, <b>한 번만 저장할 수 있으니</b> 한 달을 마친 뒤 신중히 저장해 주세요.</p>
+    <div class="finish-row">
+      <input type="text" class="finish-input" id="custom-quote" maxlength="44" placeholder="예: 완벽하지 않아도 매일 나답게 빛났던 2월">
+      <button class="btn primary" id="dl">이번 달 하늘 저장 (1회)</button>
+    </div>
+  </div>
+
+  <p class="tip">
+    * 이번 달 하늘 사진 저장은 <b>[이달의 하늘 마무리하기]</b>를 누르면 할 수 있으며, <b>한 번만 저장</b>할 수 있으니 유의해 주세요.
+  </p>
+</div>
+
+<script>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const MONTH = Math.min(12, Math.max(1, parseInt(params.get('month') || '2', 10) || 2));
+
+  const MONTHS = {
+    1:  { en:'JANUARY',   ko:'1월',  days:31, name:'CAPRICORNUS · 염소자리', kor:'염소자리',
+      body:[
+        {x:0.28,y:0.34,tier:3},{x:0.42,y:0.40,tier:2},{x:0.56,y:0.36,tier:3},
+        {x:0.70,y:0.29,tier:3},{x:0.64,y:0.48,tier:2},{x:0.53,y:0.62,tier:3},
+        {x:0.41,y:0.56,tier:2},{x:0.33,y:0.46,tier:2},{x:0.67,y:0.38,tier:2},{x:0.48,y:0.48,tier:1}
+      ],
+      edges:[[0,1],[1,2],[2,3],[3,8],[8,4],[4,5],[5,6],[6,7],[7,0],[1,9],[9,4]]
+    },
+    2:  { en:'FEBRUARY',  ko:'2월',  days:28, name:'AQUARIUS · 물병자리', kor:'물병자리',
+      body:[
+        {x:0.46,y:0.31,tier:3},{x:0.35,y:0.38,tier:3},{x:0.54,y:0.39,tier:3},
+        {x:0.55,y:0.62,tier:3},{x:0.68,y:0.68,tier:3},{x:0.67,y:0.28,tier:3},
+        {x:0.31,y:0.47,tier:3},{x:0.44,y:0.48,tier:3},{x:0.57,y:0.33,tier:2},
+        {x:0.61,y:0.38,tier:2},{x:0.55,y:0.45,tier:2},{x:0.45,y:0.59,tier:2},
+        {x:0.38,y:0.68,tier:2},{x:0.63,y:0.53,tier:2}
+      ],
+      edges:[[0,1],[0,2],[1,2],[2,8],[8,9],[9,10],[10,2],[1,6],[1,7],[0,5],[9,5],[7,11],[11,12],[11,3],[10,13],[13,3],[13,4]]
+    },
+    3:  { en:'MARCH',     ko:'3월',  days:31, name:'PISCES · 물고기자리', kor:'물고기자리',
+      body:[
+        {x:0.30,y:0.64,tier:3},{x:0.39,y:0.54,tier:2},{x:0.48,y:0.46,tier:2},
+        {x:0.57,y:0.38,tier:2},{x:0.67,y:0.28,tier:3},{x:0.72,y:0.34,tier:2},
+        {x:0.66,y:0.39,tier:2},{x:0.39,y:0.65,tier:2},{x:0.50,y:0.66,tier:2},
+        {x:0.61,y:0.64,tier:3},{x:0.67,y:0.58,tier:2},{x:0.60,y:0.54,tier:2}
+      ],
+      edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3],[0,7],[7,8],[8,9],[9,10],[10,11],[11,9]]
+    },
+    4:  { en:'APRIL',     ko:'4월',  days:30, name:'ARIES · 양자리', kor:'양자리',
+      body:[
+        {x:0.30,y:0.36,tier:3},{x:0.45,y:0.38,tier:3},{x:0.58,y:0.44,tier:2},
+        {x:0.66,y:0.53,tier:3},{x:0.61,y:0.63,tier:2},{x:0.50,y:0.62,tier:2},
+        {x:0.39,y:0.49,tier:2},{x:0.72,y:0.42,tier:1}
+      ],
+      edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[2,7],[1,6]]
+    },
+    5:  { en:'MAY',       ko:'5월',  days:31, name:'TAURUS · 황소자리', kor:'황소자리',
+      body:[
+        {x:0.48,y:0.46,tier:3},{x:0.41,y:0.42,tier:2},{x:0.35,y:0.48,tier:2},
+        {x:0.42,y:0.53,tier:2},{x:0.50,y:0.54,tier:2},{x:0.66,y:0.28,tier:3},
+        {x:0.57,y:0.37,tier:2},{x:0.71,y:0.42,tier:3},{x:0.61,y:0.46,tier:2},
+        {x:0.29,y:0.34,tier:3},{x:0.28,y:0.62,tier:2}
+      ],
+      edges:[[0,1],[1,2],[2,3],[3,4],[4,0],[0,6],[6,5],[4,8],[8,7],[1,9],[3,10]]
+    },
+    6:  { en:'JUNE',      ko:'6월',  days:30, name:'GEMINI · 쌍둥이자리', kor:'쌍둥이자리',
+      body:[
+        {x:0.38,y:0.24,tier:3},{x:0.56,y:0.26,tier:3},{x:0.41,y:0.36,tier:2},
+        {x:0.54,y:0.38,tier:2},{x:0.36,y:0.50,tier:2},{x:0.58,y:0.50,tier:2},
+        {x:0.31,y:0.66,tier:3},{x:0.43,y:0.67,tier:2},{x:0.53,y:0.68,tier:3},
+        {x:0.65,y:0.66,tier:2},{x:0.47,y:0.32,tier:2},{x:0.48,y:0.48,tier:1}
+      ],
+      edges:[[0,2],[2,4],[4,6],[4,7],[1,3],[3,5],[5,8],[5,9],[2,10],[10,3],[4,11],[11,5]]
+    },
+    7:  { en:'JULY',      ko:'7월',  days:31, name:'CANCER · 게자리', kor:'게자리',
+      body:[
+        {x:0.48,y:0.44,tier:3},{x:0.47,y:0.32,tier:2},{x:0.46,y:0.21,tier:3},
+        {x:0.35,y:0.57,tier:3},{x:0.62,y:0.59,tier:3},{x:0.30,y:0.68,tier:2},
+        {x:0.69,y:0.67,tier:2},{x:0.38,y:0.41,tier:2}
+      ],
+      edges:[[2,1],[1,0],[0,3],[3,5],[0,4],[4,6],[1,7]]
+    },
+    8:  { en:'AUGUST',    ko:'8월',  days:31, name:'LEO · 사자자리', kor:'사자자리',
+      body:[
+        {x:0.34,y:0.26,tier:2},{x:0.29,y:0.34,tier:2},{x:0.34,y:0.42,tier:2},
+        {x:0.43,y:0.41,tier:2},{x:0.45,y:0.52,tier:3},{x:0.58,y:0.44,tier:2},
+        {x:0.61,y:0.55,tier:2},{x:0.73,y:0.48,tier:3},{x:0.40,y:0.29,tier:2}
+      ],
+      edges:[[8,0],[0,1],[1,2],[2,3],[3,4],[3,5],[5,6],[4,6],[5,7],[6,7]]
+    },
+    9:  { en:'SEPTEMBER', ko:'9월',  days:30, name:'VIRGO · 처녀자리', kor:'처녀자리',
+      body:[
+        {x:0.46,y:0.44,tier:3},{x:0.54,y:0.32,tier:3},{x:0.64,y:0.26,tier:2},
+        {x:0.36,y:0.38,tier:2},{x:0.28,y:0.46,tier:2},{x:0.55,y:0.55,tier:3},
+        {x:0.66,y:0.50,tier:2},{x:0.71,y:0.62,tier:2},{x:0.42,y:0.61,tier:2},
+        {x:0.34,y:0.69,tier:2},{x:0.61,y:0.68,tier:2}
+      ],
+      edges:[[0,1],[1,2],[0,3],[3,4],[0,5],[5,6],[6,7],[5,8],[8,9],[5,10]]
+    },
+    10: { en:'OCTOBER',   ko:'10월', days:31, name:'LIBRA · 천칭자리', kor:'천칭자리',
+      body:[
+        {x:0.48,y:0.26,tier:3},{x:0.33,y:0.42,tier:3},{x:0.63,y:0.41,tier:3},
+        {x:0.42,y:0.58,tier:2},{x:0.56,y:0.59,tier:2},{x:0.35,y:0.69,tier:2},
+        {x:0.64,y:0.69,tier:2},{x:0.48,y:0.45,tier:1}
+      ],
+      edges:[[0,1],[0,2],[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[7,2]]
+    },
+    11: { en:'NOVEMBER',  ko:'11월', days:30, name:'SCORPIUS · 전갈자리', kor:'전갈자리',
+      body:[
+        {x:0.30,y:0.28,tier:3},{x:0.28,y:0.38,tier:2},{x:0.31,y:0.48,tier:2},
+        {x:0.42,y:0.39,tier:3},{x:0.49,y:0.46,tier:2},{x:0.53,y:0.56,tier:2},
+        {x:0.56,y:0.66,tier:2},{x:0.65,y:0.70,tier:3},{x:0.72,y:0.64,tier:2},
+        {x:0.70,y:0.55,tier:3},{x:0.65,y:0.54,tier:2}
+      ],
+      edges:[[0,3],[1,3],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10]]
+    },
+    12: { en:'DECEMBER',  ko:'12월', days:31, name:'SAGITTARIUS · 사수자리', kor:'사수자리',
+      body:[
+        {x:0.44,y:0.36,tier:3},{x:0.55,y:0.33,tier:3},{x:0.59,y:0.45,tier:2},
+        {x:0.47,y:0.49,tier:3},{x:0.34,y:0.46,tier:3},{x:0.41,y:0.25,tier:2},
+        {x:0.68,y:0.34,tier:2},{x:0.71,y:0.47,tier:2},{x:0.65,y:0.57,tier:2},
+        {x:0.38,y:0.62,tier:2},{x:0.50,y:0.66,tier:3},{x:0.31,y:0.58,tier:2}
+      ],
+      edges:[[0,1],[1,2],[2,3],[3,0],[0,5],[5,1],[0,4],[4,3],[1,6],[6,7],[7,8],[8,2],[3,10],[10,9],[9,11]]
+    }
+  };
+
+  const CFG = MONTHS[MONTH];
+  const DAYS = CFG.days;
+  const OUTER_POOL = [
+    {x:0.80,y:0.20,tier:3},{x:0.18,y:0.23,tier:2},{x:0.24,y:0.64,tier:2},
+    {x:0.84,y:0.46,tier:2},{x:0.78,y:0.72,tier:2},{x:0.15,y:0.42,tier:1},
+    {x:0.28,y:0.19,tier:1},{x:0.53,y:0.16,tier:1},{x:0.74,y:0.40,tier:1},
+    {x:0.20,y:0.76,tier:1},{x:0.48,y:0.78,tier:1},{x:0.88,y:0.62,tier:1},
+    {x:0.89,y:0.28,tier:1},{x:0.12,y:0.56,tier:1},{x:0.62,y:0.17,tier:2},
+    {x:0.16,y:0.70,tier:1},{x:0.86,y:0.75,tier:1},{x:0.37,y:0.17,tier:1},
+    {x:0.91,y:0.41,tier:1},{x:0.11,y:0.31,tier:1},{x:0.58,y:0.77,tier:1},
+    {x:0.72,y:0.18,tier:1},{x:0.26,y:0.79,tier:1}
+  ];
+  const STARS = [
+    ...CFG.body.map(s => ({...s, body:true})),
+    ...OUTER_POOL.slice(0, Math.max(0, DAYS - CFG.body.length)).map(s => ({...s, body:false}))
+  ];
+  const EDGES = CFG.edges;
+
+  document.getElementById('eyebrow').textContent = `iLANG ARCHIVE · ${CFG.en} CONSTELLATION`;
+  document.getElementById('month-name').textContent = CFG.en;
+  document.getElementById('r-total').textContent = DAYS;
+  document.getElementById('custom-quote').placeholder = `예: 완벽하지 않아도 매일 나답게 빛났던 ${CFG.ko}`;
+
+  const KEY_PREFIX = `ilang_star_v1_m${MONTH}`;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = W; bgCanvas.height = H;
+  const bgCtx = bgCanvas.getContext('2d');
+
+  let values = loadSaved(`${KEY_PREFIX}_vals`, () => new Array(DAYS).fill(0));
+  let isDownloaded = loadSaved(`${KEY_PREFIX}_dl`, () => false);
+  let customQuote = loadSaved(`${KEY_PREFIX}_quote`, () => '');
+  // dayToStar[d]가 현재 배정된 별 인덱스. 같은 날의 강도(val)가 바뀌면 해당 tier 풀로 재배정됨!
+  let dayToStar = new Array(DAYS).fill(-1);
+  let dayAssignedVal = new Array(DAYS).fill(0);
+  let pulses = new Array(DAYS).fill(0);
+  let selectedDay = -1;
+  let skyTitle = '이른 저녁 하늘 · 이른 별';
+  let skySub = '아직 맑은 초저녁, 첫 별들이 고개를 내밀었습니다';
+
+  function loadSaved(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      if(raw !== null) return JSON.parse(raw);
+    }catch(e){}
+    return fallback();
+  }
+  function save(){
+    try{
+      localStorage.setItem(`${KEY_PREFIX}_vals`, JSON.stringify(values));
+      localStorage.setItem(`${KEY_PREFIX}_dl`, JSON.stringify(isDownloaded));
+      localStorage.setItem(`${KEY_PREFIX}_quote`, JSON.stringify(customQuote));
+    }catch(e){}
+  }
+
+  // 강도(val: 3/2/1)에 맞는 tier 풀의 빈 자리를 배정!
+  // 같은 날의 val이 바뀌면 기존 자리 반납 후 새 val의 tier 풀로 이동
+  function syncMapping(){
+    const used = new Set();
+    // 1. val이 그대로 유지된 날들은 기존 별 자리 유지
+    for(let d=0; d<DAYS; d++){
+      if(values[d] > 0 && values[d] === dayAssignedVal[d] && dayToStar[d] !== -1){
+        used.add(dayToStar[d]);
+      } else {
+        dayToStar[d] = -1;
+        dayAssignedVal[d] = 0;
+      }
+    }
+    // 2. 새로 켜졌거나 강도가 바뀐 날들은 별자리 본체 완성 우선 + 등급 풀 배정
+    for(let d=0; d<DAYS; d++){
+      const v = values[d];
+      if(v > 0 && dayToStar[d] === -1){
+        let chosen = -1;
+        if(v === 3){
+          // 꽉 채움: ① 본체 tier 3 → ② 본체 tier 2(별자리 완성 우선) → ③ 주변 큰 별 → ④ 아무 빈 별
+          chosen = STARS.findIndex((s, i) => s.body && s.tier === 3 && !used.has(i));
+          if(chosen === -1) chosen = STARS.findIndex((s, i) => s.body && !used.has(i));
+          if(chosen === -1) chosen = STARS.findIndex((s, i) => !s.body && s.tier >= 2 && !used.has(i));
+        } else if(v === 2){
+          // 가볍게: ① 본체 tier 2 → ② 본체 tier 3 → ③ 주변 중간 별 → ④ 아무 빈 별
+          chosen = STARS.findIndex((s, i) => s.body && s.tier === 2 && !used.has(i));
+          if(chosen === -1) chosen = STARS.findIndex((s, i) => s.body && !used.has(i));
+          if(chosen === -1) chosen = STARS.findIndex((s, i) => !s.body && s.tier >= 2 && !used.has(i));
+        } else {
+          // 내려놓음(1): ① 주변 작은 별(tier 1) → ② 주변 아무 별 → ③ 본체 빈 별
+          chosen = STARS.findIndex((s, i) => !s.body && s.tier === 1 && !used.has(i));
+          if(chosen === -1) chosen = STARS.findIndex((s, i) => !s.body && !used.has(i));
+        }
+        if(chosen === -1){
+          chosen = STARS.findIndex((_, i) => !used.has(i));
+        }
+        if(chosen !== -1){
+          dayToStar[d] = chosen;
+          dayAssignedVal[d] = v;
+          used.add(chosen);
+        }
+      }
+    }
+  }
+
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function basePoly(cx, cy, r, n, rnd){
+    const pts = [];
+    for(let i=0;i<n;i++){
+      const a = (i/n)*Math.PI*2;
+      const rr = r * (0.7 + rnd()*0.55);
+      pts.push([cx + Math.cos(a)*rr, cy + Math.sin(a)*rr*0.75]);
+    }
+    return pts;
+  }
+  function deform(pts, variance, rnd){
+    const out = [];
+    for(let i=0;i<pts.length;i++){
+      const a = pts[i], b = pts[(i+1)%pts.length];
+      out.push(a);
+      const dx = b[0]-a[0], dy = b[1]-a[1];
+      const len = Math.hypot(dx,dy) || 1;
+      const off = (rnd()-0.5)*variance*len;
+      out.push([(a[0]+b[0])/2 - dy/len*off, (a[1]+b[1])/2 + dx/len*off]);
+    }
+    return out;
+  }
+  function fillPoly(c, pts, style){
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    for(let i=1;i<pts.length;i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.closePath();
+    c.fillStyle = style;
+    c.fill();
+  }
+
+  let dustStars = [];
+  function renderWatercolorSky(){
+    const activeDays = values.filter(v => v > 0).length;
+    const totalScore = values.reduce((a,b)=>a+b, 0);
+    const rnd = mulberry32(202600 + MONTH * 97 + totalScore * 19 + activeDays * 37);
+
+    let gradColors, blotchPalette;
+    if(activeDays <= 6){
+      gradColors = ['#3B567A', '#6D88AB', '#D4BBAE'];
+      blotchPalette = ['rgba(110,145,188,0.18)', 'rgba(218,176,162,0.16)', 'rgba(78,108,148,0.16)'];
+      skyTitle = '이른 저녁 하늘 · 이른 별';
+      skySub = '아직 맑은 초저녁, 첫 별들이 고개를 내밀었습니다';
+    } else if(activeDays <= 14){
+      gradColors = ['#182042', '#353868', '#87627E'];
+      blotchPalette = ['rgba(62,68,128,0.24)', 'rgba(156,104,136,0.18)', 'rgba(38,54,98,0.22)'];
+      skyTitle = '새벽하늘 · 새벽별';
+      skySub = `고요한 새벽빛 위로 ${CFG.kor}가 차오릅니다`;
+    } else {
+      gradColors = ['#050814', '#0C1430', '#19284F'];
+      blotchPalette = ['rgba(26,46,104,0.30)', 'rgba(54,72,130,0.20)', 'rgba(10,15,38,0.32)'];
+      skyTitle = `깜깜한 밤하늘 · ${CFG.kor} 완성`;
+      skySub = '깊은 밤하늘 가득 나만의 별이 반짝입니다';
+    }
+
+    document.getElementById('sky-label').textContent = skyTitle;
+    updateCaptionDOM(activeDays);
+
+    const g = bgCtx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, gradColors[0]);
+    g.addColorStop(0.58, gradColors[1]);
+    g.addColorStop(1, gradColors[2]);
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(0, 0, W, H);
+
+    for(let i=0; i<18; i++){
+      const cx = rnd()*W, cy = rnd()*H;
+      const r = 160 + rnd()*260;
+      let poly = basePoly(cx, cy, r, 8, rnd);
+      for(let d=0; d<3; d++) poly = deform(poly, 0.34, rnd);
+      const col = blotchPalette[i % blotchPalette.length];
+      for(let k=0; k<3; k++){
+        let p = deform(poly, 0.25, rnd);
+        fillPoly(bgCtx, p, col);
+      }
+    }
+
+    dustStars = [];
+    for(let i=0; i<90; i++){
+      dustStars.push({
+        x: rnd()*W, y: rnd()*H,
+        r: 0.7 + rnd()*1.4,
+        a: 0.2 + rnd()*0.5,
+        phase: rnd()*Math.PI*2
+      });
+    }
+  }
+
+  function getConstellationLabel(active){
+    if(active === 0) return 'EMPTY SKY';
+    if(active < 3) return 'FIRST STARS';
+    return CFG.name;
+  }
+
+  function updateCaptionDOM(active){
+    document.getElementById('const-name').textContent = getConstellationLabel(active);
+    document.getElementById('sky-sub').textContent = customQuote.trim() ? customQuote.trim() : skySub;
+  }
+
+  function drawGoldStar(x, y, val, tier, pulse, time, idx){
+    const tierMul = tier === 3 ? 1.32 : (tier === 2 ? 1.02 : 0.76);
+    const valBase = val === 1 ? 5.2 : (val === 2 ? 8.2 : 11.8);
+    const twinkle = 0.88 + 0.16 * Math.sin(time * 0.0038 + idx * 1.9);
+    const pulseScale = 1 + pulse * 0.85;
+    const r = valBase * tierMul * twinkle * pulseScale;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    const glowR = r * (val === 3 ? 5.2 : 3.8) * (1 + pulse * 0.7);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, glowR);
+    glow.addColorStop(0, 'rgba(255, 248, 210, '+(0.88 + pulse*0.12)+')');
+    glow.addColorStop(0.25, 'rgba(245, 208, 112, 0.48)');
+    glow.addColorStop(0.6, 'rgba(232, 180, 72, 0.14)');
+    glow.addColorStop(1, 'rgba(232, 180, 72, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, glowR, 0, Math.PI*2);
+    ctx.fill();
+
+    const spikeLen = r * (val === 3 ? 3.8 : 2.5) * (1 + pulse * 0.9);
+    ctx.strokeStyle = 'rgba(255, 245, 200, '+(val === 3 ? 0.92 : 0.68)+')';
+    ctx.lineWidth = val === 3 ? 2.1 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-spikeLen, 0); ctx.lineTo(spikeLen, 0);
+    ctx.moveTo(0, -spikeLen); ctx.lineTo(0, spikeLen);
+    ctx.stroke();
+
+    if(val >= 2 || pulse > 0.05){
+      const diag = spikeLen * 0.55;
+      ctx.strokeStyle = 'rgba(255, 238, 178, 0.55)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-diag, -diag); ctx.lineTo(diag, diag);
+      ctx.moveTo(diag, -diag); ctx.lineTo(-diag, diag);
+      ctx.stroke();
+    }
+
+    const core = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    core.addColorStop(0, '#FFFFFF');
+    core.addColorStop(0.42, '#FFF1B8');
+    core.addColorStop(0.78, '#ECC35B');
+    core.addColorStop(1, '#B88424');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function frame(time){
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    for(const ds of dustStars){
+      const tw = ds.a * (0.55 + 0.45 * Math.sin(time * 0.0022 + ds.phase));
+      ctx.fillStyle = `rgba(255,244,214,${tw.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(ds.x, ds.y, ds.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    const starVal = new Array(DAYS).fill(0);
+    const starDay = new Array(DAYS).fill(-1);
+    for(let d=0; d<DAYS; d++){
+      const s = dayToStar[d];
+      if(s !== -1 && values[d] > 0){
+        starVal[s] = values[d];
+        starDay[s] = d;
+      }
+    }
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 222, 146, 0.5)';
+    ctx.lineWidth = 2.0;
+    for(const [a, b] of EDGES){
+      if(starVal[a] > 0 && starVal[b] > 0){
+        ctx.beginPath();
+        ctx.moveTo(STARS[a].x * W, STARS[a].y * H);
+        ctx.lineTo(STARS[b].x * W, STARS[b].y * H);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    for(let s=0; s<DAYS; s++){
+      if(starVal[s] > 0){
+        const d = starDay[s];
+        if(pulses[d] > 0.005) pulses[d] *= 0.88;
+        else pulses[d] = 0;
+        drawGoldStar(STARS[s].x * W, STARS[s].y * H, starVal[s], STARS[s].tier, pulses[d], time, s);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 플로팅 팝오버 ---------- */
+  const stripWrap = document.getElementById('strip-wrap');
+  const strip = document.getElementById('strip');
+  const popover = document.getElementById('popover');
+  const popTitle = document.getElementById('pop-title');
+
+  function openPopover(d, cellEl){
+    if(selectedDay === d){ closePopover(); return; }
+    selectedDay = d;
+    popTitle.textContent = `${d+1}일`;
+    popover.querySelectorAll('.pick-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.set) === values[d]);
+    });
+
+    const wrapRect = stripWrap.getBoundingClientRect();
+    const cellRect = cellEl.getBoundingClientRect();
+    let left = cellRect.left - wrapRect.left + cellRect.width / 2;
+    const top = cellRect.top - wrapRect.top;
+    left = Math.max(135, Math.min(wrapRect.width - 135, left));
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+    popover.classList.add('open');
+    updateUI();
+  }
+
+  function closePopover(){
+    popover.classList.remove('open');
+    selectedDay = -1;
+    updateUI();
+  }
+
+  popover.querySelectorAll('.pick-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if(selectedDay === -1) return;
+      const v = Number(btn.dataset.set);
+      values[selectedDay] = v;
+      if(v > 0) pulses[selectedDay] = 1.0;
+      syncMapping();
+      renderWatercolorSky();
+      save();
+      closePopover();
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if(!stripWrap.contains(e.target)) closePopover();
+  });
+
+  function buildStrip(){
+    strip.innerHTML = '';
+    for(let d=0; d<DAYS; d++){
+      const btn = document.createElement('button');
+      btn.className = 'cell';
+      btn.dataset.day = d;
+      btn.innerHTML = `<span class="num">${d+1}</span><span class="star-ind"></span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPopover(d, btn);
+      });
+      strip.appendChild(btn);
+    }
+  }
+
+  function updateUI(){
+    const cells = strip.querySelectorAll('.cell');
+    let active = 0, rest = 0, fill = 0;
+    for(let d=0; d<DAYS; d++){
+      cells[d].dataset.val = values[d];
+      cells[d].classList.toggle('selected', d === selectedDay);
+      if(values[d] > 0) active++;
+      if(values[d] === 1) rest++;
+      if(values[d] >= 2) fill++;
+    }
+    document.getElementById('r-days').textContent = active;
+    document.getElementById('r-empty').textContent = DAYS - active;
+    document.getElementById('r-rest').textContent = rest;
+    document.getElementById('r-fill').textContent = fill;
+
+    const dlBtn = document.getElementById('dl');
+    if(isDownloaded){
+      dlBtn.textContent = '이번 달 하늘 저장 완료 ✨';
+      dlBtn.disabled = true;
+    } else {
+      dlBtn.textContent = '이번 달 하늘 저장 (1회)';
+      dlBtn.disabled = false;
+    }
+  }
+
+  cv.addEventListener('click', (e) => {
+    const rect = cv.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width;
+    const my = (e.clientY - rect.top) / rect.height;
+    let bestD = -1, bestDist = 0.045;
+    for(let d=0; d<DAYS; d++){
+      const s = dayToStar[d];
+      if(s !== -1 && values[d] > 0){
+        const dist = Math.hypot(STARS[s].x - mx, STARS[s].y - my);
+        if(dist < bestDist){ bestDist = dist; bestD = d; }
+      }
+    }
+    if(bestD !== -1) pulses[bestD] = 1.0;
+  });
+
+  const finishPanel = document.getElementById('finish-panel');
+  const quoteInput = document.getElementById('custom-quote');
+  quoteInput.value = customQuote;
+
+  document.getElementById('open-finish').addEventListener('click', () => {
+    finishPanel.classList.toggle('open');
+  });
+  quoteInput.addEventListener('input', (e) => {
+    customQuote = e.target.value;
+    updateCaptionDOM(values.filter(v=>v>0).length);
+    save();
+  });
+
+  // PNG 저장 시에도 HTML 캡션 비율 그대로 합성하여 저장!
+  document.getElementById('dl').addEventListener('click', () => {
+    if(isDownloaded) return;
+    const exportCv = document.createElement('canvas');
+    exportCv.width = W; exportCv.height = H;
+    const eCtx = exportCv.getContext('2d');
+    eCtx.drawImage(cv, 0, 0);
+
+    const active = values.filter(v=>v>0).length;
+    const grad = eCtx.createLinearGradient(0, H - 180, 0, H);
+    grad.addColorStop(0, 'rgba(5,8,20,0)');
+    grad.addColorStop(1, 'rgba(5,8,20,0.62)');
+    eCtx.fillStyle = grad;
+    eCtx.fillRect(0, H - 180, W, 180);
+
+    // 좌측 하단 2줄: 윗줄 달 이름(작게), 아랫줄 별자리 이름
+    eCtx.textAlign = 'left';
+    eCtx.fillStyle = 'rgba(248,231,185,0.75)';
+    eCtx.font = '500 20px -apple-system, BlinkMacSystemFont, sans-serif';
+    eCtx.fillText(CFG.en, 38, H - 62);
+
+    eCtx.fillStyle = '#F8E7B9';
+    eCtx.font = '600 27px Georgia, "Times New Roman", serif';
+    eCtx.fillText(getConstellationLabel(active), 38, H - 30);
+
+    // 우측 흰색 문구 (HTML 15px -> 1440px 기준 약 29px)
+    const displayQuote = customQuote.trim() ? customQuote.trim() : skySub;
+    eCtx.fillStyle = 'rgba(255,255,255,0.94)';
+    eCtx.font = '400 29px -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif';
+    eCtx.textAlign = 'right';
+    eCtx.fillText(displayQuote, W - 38, H - 32);
+
+    const a = document.createElement('a');
+    a.download = `ilang_constellation_${String(MONTH).padStart(2,'0')}.png`;
+    a.href = exportCv.toDataURL('image/png');
+    a.click();
+    isDownloaded = true;
+    save();
+    updateUI();
+  });
+
+  syncMapping();
+  renderWatercolorSky();
+  buildStrip();
+  updateUI();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
